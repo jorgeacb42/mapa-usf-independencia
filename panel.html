@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no, address=no, email=no">
-<title>Panel técnico · Mapa de emergencia</title>
+<title>Panel técnico · Colonia Independencia</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
 :root{color-scheme:light dark;
@@ -63,7 +63,7 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
 </head>
 <body>
 <header>
-  <h1>Panel técnico · Mapa de emergencia</h1>
+  <h1>Panel técnico · Colonia Independencia</h1>
   <p>Uso del sitio y datos técnicos · <a href="informe.html">Informe en vivo</a></p>
 </header>
 <main>
@@ -75,19 +75,19 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
 <script>
 (() => {
   const C = window.CONFIG || {};
+  const DEMO = !(C.SUPABASE_URL && C.SUPABASE_ANON_KEY);
   const $ = (s) => document.querySelector(s);
   const nf = (v) => (v == null ? "–" : Number(v).toLocaleString("es-PY"));
   const pf = (v, d = 1) => (v == null ? "–" : Number(v).toLocaleString("es-PY", { minimumFractionDigits: d, maximumFractionDigits: d }) + "%");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const hp = (h) => { const m = /(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(h || ""); return m ? { d: m[3] + "/" + m[2], h: +m[4], mi: m[5], k: m[0] } : null; };
   const hlab = (h) => { const p = hp(h); return p ? `${p.d} ${p.h}:${p.mi}` : ""; };
+  
   /* ---------- gráfico de series por hora (SVG) ---------- */
-  // series: [{vals:[...], color, fill?:bool, bars?:bool}] sobre las mismas horas
   function chart(horas, series, o = {}) {
     if (horas.length < 2) return '<div class="vacio">Todavía no hay suficientes horas para graficar.</div>';
     const all = series.flatMap((s) => s.vals).filter((v) => v != null);
     const ymax = o.ymax || Math.max(1, ...all) * 1.1;
-    // margen izquierdo según el número más largo del eje (ej. "12.000%")
     const ylab = nf(Math.round(ymax)) + (o.unit || "");
     const W = 420, H = o.h || 170, L = Math.max(30, 12 + ylab.length * 6.6), R = 8, T = 10, B = 26, n = horas.length;
     const x = (i) => L + (n === 1 ? 0 : (i / (n - 1)) * (W - L - R));
@@ -96,7 +96,6 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
     const step = o.ymax === 100 ? 25 : nice(ymax / 4);
     let g = "";
     for (let v = 0; v <= ymax + 1e-9; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${nf(Math.round(v))}${o.unit || ""}</text>`;
-    // marcas de día (medianoche) y etiquetas espaciadas
     const every = Math.max(1, Math.ceil(n / 6));
     horas.forEach((h, i) => {
       const p = hp(h); if (!p) return;
@@ -121,7 +120,6 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || "")}">${g}</svg>`;
   }
 
-  // completa horas vacías para que el eje sea continuo
   function horasCompletas(lista) {
     if (!lista.length) return [];
     const a = hp(lista[0].h), b = hp(lista.at(-1).h); if (!a || !b) return lista.map((r) => r.h);
@@ -129,7 +127,6 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
     for (let t = t0; t <= t1; t += 3600e3) out.push(new Date(t).toISOString().slice(0, 13) + ":00");
     return out;
   }
-
 
   const kpi = (v, t, cls = "") => `<div class="kpi ${cls}"><b>${v}</b><span>${t}</span></div>`;
   function render(D) {
@@ -146,10 +143,10 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
 
     const S = D.serie || [], horas = horasCompletas(S), byH = Object.fromEntries(S.map((r) => [r.h, r]));
     h += `<h2>Reportes</h2><div class="kpis k4">${kpi(nf(D.vecinos), "vecinos")}${kpi(nf(T.act_total), "actualizaciones")}${kpi(nf(T.act_igual), "«sigo igual»")}${kpi(nf(T.act_cambio), "cambios reales")}</div>`;
-    h += `<p class="sub" style="margin-top:10px">${nf(T.act_arbol)} actualizaciones fueron solo la respuesta del árbol · ${nf(T.sin_barrio)} vecinos sin barrio guardado en la base (de fuera de Asunción, de antes del Gran Asunción).</p>`;
+    h += `<p class="sub" style="margin-top:10px">${nf(T.act_arbol)} respuestas de caminos / árboles · ${nf(T.sin_barrio)} vecinos sin compañía asignada en la base (fuera del distrito o con ubicación no identificada).</p>`;
     h += `<p class="sub" style="margin-top:12px">Reportes por hora${D.pico_hora ? ` · pico: ${nf(D.pico_hora.n)} a las ${hlab(D.pico_hora.h)}` : ""}</p>` + chart(horas, [{ vals: horas.map((x) => (byH[x] ? byH[x].n : 0)), color: "var(--grey)", bars: true }], { aria: "Reportes por hora" });
 
-    h += `<h2>Árboles</h2><table class="tb"><tr><td>Puntos confirmados (2 o más vecinos)</td><td>${nf(A.confirmados)}</td></tr><tr><td>… urgentes</td><td>${nf(A.conf_urg)}</td></tr><tr><td>Reportes vigentes sin depurar</td><td>${nf(A.vigentes)}</td></tr><tr><td>Zonas de ~100 m con algún reporte</td><td>${nf(A.cuadras)}</td></tr><tr><td>Marcados como levantados</td><td>${nf(A.levantados)}</td></tr><tr><td>Fotos subidas</td><td>${nf(A.fotos)}</td></tr></table>`;
+    h += `<h2>Caminos y árboles caídos</h2><table class="tb"><tr><td>Puntos confirmados (2 o más vecinos)</td><td>${nf(A.confirmados)}</td></tr><tr><td>… urgentes (puente, ruta, cables, corta paso)</td><td>${nf(A.conf_urg)}</td></tr><tr><td>Reportes vigentes sin depurar</td><td>${nf(A.vigentes)}</td></tr><tr><td>Zonas de ~100 m con algún reporte</td><td>${nf(A.cuadras)}</td></tr><tr><td>Marcados como levantados o despejados</td><td>${nf(A.levantados)}</td></tr><tr><td>Fotos subidas</td><td>${nf(A.fotos)}</td></tr></table>`;
 
     h += `<h2>Base de datos</h2><table class="tb"><tr><td>Tamaño total</td><td>${esc(T.db_tamano || "–")}</td></tr><tr><td>Conexiones abiertas</td><td>${nf(T.conexiones)}</td></tr><tr><td>Reloj interno (24 h): OK / con error</td><td>${nf(T.cron_ok)} / <b style="color:${T.cron_error ? "var(--bad)" : "inherit"}">${nf(T.cron_error)}</b></td></tr>${(T.tablas || []).map((t) => `<tr><td>${esc(t.t)} · ${nf(t.filas)} filas</td><td>${esc(t.tam)}</td></tr>`).join("")}</table>`;
     $("#app").innerHTML = h;
@@ -157,7 +154,15 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
 
   let actualizado = null;
   async function cargar() {
-    if (!C.SUPABASE_URL) { $("#upd").textContent = "Sin conexión a la base (modo prueba)."; return; }
+    if (DEMO) {
+      const D = generateDemoData();
+      $("#err").hidden = true;
+      render(D);
+      $("#dot").classList.remove("off");
+      actualizado = new Date();
+      reloj();
+      return;
+    }
     try {
       const r = await fetch(C.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/panel", { method: "POST",
         headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + C.SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: "{}" });
@@ -167,10 +172,69 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
       actualizado = D.actualizado ? new Date(D.actualizado) : new Date(); reloj();
     } catch (e) { console.error(e); $("#err").hidden = false; $("#err").textContent = "No se pudo cargar. Reintento en un minuto."; setTimeout(cargar, 60000); }
   }
-  function reloj() { if (!actualizado) return; const m = Math.max(0, Math.round((Date.now() - actualizado) / 60000)); $("#upd").textContent = `Datos de ${m < 1 ? "recién" : "hace " + m + " min"} · se actualiza solo`; }
+  function reloj() { if (!actualizado) return; const m = Math.max(0, Math.round((Date.now() - actualizado) / 60000)); $("#upd").textContent = `Datos de ${m < 1 ? "recién" : m < 60 ? "hace " + m + " min" : "a las " + actualizado.toLocaleTimeString("es-PY", { hour: "2-digit", minute: "2-digit", hour12: false })} · se actualiza solo${DEMO ? " · prueba" : ""}`; }
   setInterval(reloj, 30000);
   setInterval(() => { if (document.visibilityState === "visible") cargar(); }, 5 * 60000);
   cargar();
+
+  /* ---------- generador de datos de prueba (DEMO) ---------- */
+  function generateDemoData() {
+    const now = new Date(); now.setMinutes(0, 0, 0);
+    const serie = [], us = [];
+    for (let i = 24; i >= 0; i--) {
+      const d = new Date(now - i * 3600e3), h = d.toISOString().slice(0, 13) + ":00";
+      const rep = Math.round(18 + 12 * Math.sin(i * 0.5) + Math.random() * 8);
+      const conn = Math.round(22 + 15 * Math.sin(i * 0.5) + Math.random() * 10);
+      serie.push({ h, n: rep });
+      us.push({ h, p: conn });
+    }
+    return {
+      actualizado: new Date().toISOString(),
+      stats: { ultima_hora: 26 },
+      vecinos: 412,
+      tecnico: {
+        act_total: 584,
+        act_igual: 112,
+        act_cambio: 60,
+        act_arbol: 48,
+        sin_barrio: 3,
+        db_tamano: "4.2 MB",
+        conexiones: 12,
+        cron_ok: 24,
+        cron_error: 0,
+        tablas: [
+          { t: "reportes", filas: 584, tam: "184 KB" },
+          { t: "puntos", filas: 22, tam: "28 KB" },
+          { t: "puntos_votos", filas: 74, tam: "36 KB" },
+          { t: "arboles_votos", filas: 41, tam: "24 KB" },
+          { t: "visitas", filas: 5210, tam: "640 KB" }
+        ]
+      },
+      uso: {
+        ahora: 14,
+        pico: { n: 42, t: serie[14].h },
+        p24: 312,
+        desde: new Date(Date.now() - 24 * 3600e3).toISOString(),
+        personas: 1280,
+        nuevas: 840,
+        volvieron: 440,
+        reportaron: 412,
+        visitas: 2450,
+        otro_dia: 180,
+        serie: us
+      },
+      arboles: {
+        confirmados: 24,
+        conf_urg: 12,
+        vigentes: 54,
+        cuadras: 38,
+        levantados: 16,
+        fotos: 14
+      },
+      pico_hora: { n: 32, h: serie[10].h },
+      serie
+    };
+  }
 })();
 </script>
 </body>

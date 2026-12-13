@@ -9,11 +9,11 @@ const FOTO_ON = ARBOL_ON && C.FOTOS_ARBOL === true;
 const UBIC_ON = ARBOL_ON && C.UBICACION_ARBOL === true;
 const RCOLS = "device_id,lat,lng,barrio_id,luz,agua,senal,senal_nivel,operadora,sin_luz_desde,recorte," + (ARBOL_ON ? "arbol," : "") + (FOTO_ON ? "foto," : "") + (UBIC_ON ? "arbol_lat,arbol_lng," : "") + "created_at";
 // árbol caído: 0 no hay · 1 en la vereda · 2 ocupa un carril · 3 corta todo el paso · 4 sobre cables
-const ARB = ["No hay", "En la vereda", "Ocupa un carril", "Corta todo el paso", "Sobre cables"];
-const ARB_COL = ["#9aa3ad", "#1f9d55", "#f0b400", "#d7263d", "#d7263d"];
+const ARB = ["No hay", "En la vereda", "Ocupa un carril", "Corta todo el paso", "Sobre cables", "Ruta en mal estado", "Caída de puente"];
+const ARB_COL = ["#9aa3ad", "#1f9d55", "#f0b400", "#d7263d", "#d7263d", "#e67e22", "#8e44ad"];
 const opDot = (o) => `<i class="od" style="background:${OPC[o] || "#888"}"></i>`;
 const DEMO = !(C.SUPABASE_URL && C.SUPABASE_ANON_KEY);
-const BBOX = { s: -25.60, n: -25.05, w: -57.85, e: -57.35 }; // Gran Asunción
+const BBOX = { s: -25.90, n: -25.50, w: -56.45, e: -56.00 }; // Colonia Independencia
 const COL = { ok: "#1f9d55", mid: "#f0b400", bad: "#d7263d", nd: "#9aa3ad" };
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -367,7 +367,7 @@ function value(a) {
 const colorFor = (v) => (v == null ? COL.nd : v >= 0.6 ? COL.bad : v >= 0.3 ? COL.mid : COL.ok);
 
 /* ---------- mapa ---------- */
-const map = L.map("map", { zoomControl: false, preferCanvas: true, attributionControl: true }).setView([-25.31, -57.56], 12);
+const map = L.map("map", { zoomControl: false, preferCanvas: true, attributionControl: true }).setView([-25.72, -56.25], 12);
 const dark = matchMedia("(prefers-color-scheme: dark)").matches;
 // Fondo de calles: OpenStreetMap (libre, sin clave). Si falla, pasa solo a OSM Humanitario.
 const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Barrios: INE 2022';
@@ -526,7 +526,7 @@ function legendFull() {
     : [["bad", "60% o más"], ["mid", "30 a 59%"], ["ok", "Menos de 30%"]];
   const est = view.bar || view.pts ? `<b>${esc(t)}</b>${r.map(([c, l]) => `<div><i style="background:${COL[c]}"></i>${l}</div>`).join("")}<div><i style="background:${COL.nd}"></i>Menos de ${MIN} reportes</div>${view.bar ? `<div class="frl"><span>${FRESCO.map((o) => `<i style="background:${COL.mid};opacity:${o}"></i>`).join("")}</span>Más fuerte = más reciente</div><small class="frs">Fuerte: última hora · tenue: más de 3 h</small>` : ""}` : "";
   const arb = typeof arbOn !== "undefined" && arbOn
-    ? `<b${est ? ' style="margin-top:6px"' : ""}>Árboles caídos</b>${[[1, "En la vereda"], [2, "Ocupa un carril"], [3, "Corta el paso"], [4, "Sobre cables ⚡"]].map(([v, l]) => `<div><i class="ar" style="border-color:${ARB_COL[v]}"></i>${l}</div>`).join("")}` : "";
+    ? `<b${est ? ' style="margin-top:6px"' : ""}>Árboles caídos</b>${[[1, "En la vereda"], [2, "Ocupa un carril"], [3, "Corta el paso"], [4, "Sobre cables ⚡"], [5, "Ruta en mal estado"], [6, "Caída de puente"]].map(([v, l]) => `<div><i class="ar" style="border-color:${ARB_COL[v]}"></i>${l}</div>`).join("")}` : "";
   return est + arb;
 }
 LEG_ANCHA.addEventListener("change", () => renderLegend());
@@ -546,7 +546,7 @@ function renderLegend() {
       `<div class="l2">${it(COL.nd, "Pocos datos")}${view.bar ? `<span><span class="fr">${FRESCO.map((o) => `<i style="background:${COL.mid};opacity:${o}"></i>`).join("")}</span>Más fuerte = más reciente</span>` : ""}</div>`
     : "";
   const arb = typeof arbOn !== "undefined" && arbOn
-    ? `<div class="l1"><b>Árboles</b>${[[1, "Vereda"], [2, "Carril"], [3, "Corta paso"], [4, "Cables"]].map(([v, l]) => `<span><i class="ar" style="border-color:${ARB_COL[v]}"></i>${l}</span>`).join("")}</div>` : "";
+    ? `<div class="l1"><b>Árboles</b>${[[1, "Vereda"], [2, "Carril"], [3, "Corta paso"], [4, "Cables"], [5, "Ruta mal"], [6, "Puente"]].map(([v, l]) => `<span><i class="ar" style="border-color:${ARB_COL[v]}"></i>${l}</span>`).join("")}</div>` : "";
   $("#legend").innerHTML = est + arb;
   $("#legend").style.display = est || arb ? "" : "none";
 }
@@ -749,7 +749,7 @@ function arbolCells(all = current()) {
     const la = exacto ? r.arbol_lat : r.lat, ln = exacto ? r.arbol_lng : r.lng;
     const k = la.toFixed(3) + "," + ln.toFixed(3);
     const bf = exacto ? barrioAt(la, ln) : null;
-    const c = cells[k] || (cells[k] = { k, exacto: false, lat: exacto ? la : +la.toFixed(3), lng: exacto ? ln : +ln.toFixed(3), n: 0, lv: [0, 0, 0, 0, 0], max: 0, grave: 0, fotos: [], fotoT: {}, last: r.created_at, barrio_id: exacto ? (bf ? bf.properties.id : null) : r.barrio_id });
+    const c = cells[k] || (cells[k] = { k, exacto: false, lat: exacto ? la : +la.toFixed(3), lng: exacto ? ln : +ln.toFixed(3), n: 0, lv: [0, 0, 0, 0, 0, 0, 0], max: 0, grave: 0, fotos: [], fotoT: {}, last: r.created_at, barrio_id: exacto ? (bf ? bf.properties.id : null) : r.barrio_id });
     if (exacto && !c.exacto) { c.exacto = true; c.lat = la; c.lng = ln; if (bf) c.barrio_id = bf.properties.id; }
     c.n++; c.lv[r.arbol]++; if (r.arbol > c.max) c.max = r.arbol; if (r.arbol >= 3) c.grave++;
     if (r.foto && !c.fotos.includes(r.foto)) { c.fotos.push(r.foto); c.fotoT[r.foto] = r.created_at; }
@@ -830,7 +830,7 @@ function renderArboles() {
   }
   for (const c of cells.sort((a, b) => a.max - b.max)) {
     const f = BY_ID[c.barrio_id];
-    const det = [4, 3, 2, 1].filter((v) => c.lv[v]).map((v) => `${c.lv[v]} ${ARB[v].toLowerCase()}`).join(" · ");
+    const det = [6, 5, 4, 3, 2, 1].filter((v) => c.lv[v]).map((v) => `${c.lv[v]} ${ARB[v].toLowerCase()}`).join(" · ");
     const fotos = c.fotos.slice(-3).map(fotoUrl).filter(Boolean).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Foto del árbol caído" loading="lazy"></a>`).join("");
     const votos = c.sigue || c.lev ? `<div class="m" style="margin-top:4px">${c.sigue ? `${c.sigue} vecino${c.sigue > 1 ? "s" : ""} confirm${c.sigue > 1 ? "an" : "a"} que sigue ahí` : ""}${c.sigue && c.lev ? " · " : ""}${c.lev ? `${c.lev} dice${c.lev > 1 ? "n" : ""} que ya lo levantaron` : ""}</div>` : "";
     const yv = yaVote[c.k] && Date.now() - yaVote[c.k] < 6 * 3600e3;
@@ -839,8 +839,8 @@ function renderArboles() {
         ? `<div class="arb-m lev">${TREE_SVG}<i class="chk">✓</i></div>`
         : `<div class="arb-m" style="border-color:${ARB_COL[c.max]}">${TREE_SVG}${c.max === 4 ? `<i class="bolt">${BOLT_SVG}</i>` : ""}${c.n > 1 ? `<b>${c.n}</b>` : ""}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }) })
       .bindPopup(c.levantado
-        ? `<div class="pp"><h3 style="color:#1f9d55">✓ Árbol levantado</h3><div class="m">${f ? esc(nomB(f)) : "Gran Asunción"}</div><div>${c.lev} vecinos confirmaron que ya no está. ¡Buena noticia!</div>${votos}${yv ? "" : `<div class="arbv"><button data-av="1" data-z="${esc(c.k)}">Sigue ahí</button></div>`}</div>`
-        : `<div class="pp"><h3>Árbol caído · <span style="color:${ARB_COL[c.max]}">${esc(ARB[c.max].toLowerCase())}</span></h3><div class="m">${f ? esc(nomB(f)) : "Gran Asunción"} · último reporte ${ago(c.last)}</div>
+        ? `<div class="pp"><h3 style="color:#1f9d55">✓ Árbol levantado</h3><div class="m">${f ? esc(nomB(f)) : "Colonia Independencia"}</div><div>${c.lev} vecinos confirmaron que ya no está. ¡Buena noticia!</div>${votos}${yv ? "" : `<div class="arbv"><button data-av="1" data-z="${esc(c.k)}">Sigue ahí</button></div>`}</div>`
+        : `<div class="pp"><h3>Árbol caído · <span style="color:${ARB_COL[c.max]}">${esc(ARB[c.max].toLowerCase())}</span></h3><div class="m">${f ? esc(nomB(f)) : "Colonia Independencia"} · último reporte ${ago(c.last)}</div>
         <div>Reportado por ${c.n} vecino${c.n > 1 ? "s" : ""}: ${esc(det)}.</div>${votos}${botones}
         ${fotos ? `<div class="pfotos">${fotos}</div>` : ""}
         <div class="m" style="margin-top:6px">${c.exacto ? "Ubicación marcada por un vecino." : "Ubicación aproximada (cuadra)."}</div></div>`, { maxWidth: 280, autoPanPaddingTopLeft: [10, TOPPAD] }).addTo(arbLayer);
@@ -1036,7 +1036,7 @@ $("#openReport").addEventListener("click", () => { resetForm(); openSheet("#shee
 
 /* ---------- formulario de reporte ---------- */
 if (UBIC_ON) { const sp = document.querySelector("#qArbol > span"); if (sp) sp.textContent = "¿Hay un árbol caído en tu cuadra o viste uno cerca?"; }
-if (ARBOL_ON) { document.getElementById("ptsBtn").insertAdjacentHTML("afterend", '<button class="capa" id="arbChip" aria-pressed="false">Árboles</button>'); }
+if (ARBOL_ON) { document.getElementById("ptsBtn").insertAdjacentHTML("afterend", '<button class="capa" id="arbChip" aria-pressed="false">Caminos y Árboles</button>'); }
 if (ARBOL_ON && CAPAS.arb === true) setTimeout(() => setArb(true), 0);
 if (!ARBOL_ON) { const q = document.getElementById("qArbol"); if (q) q.remove(); const d = document.querySelector('[data-dl="arboles-csv"]'); if (d) d.remove(); }
 const form = { lat: null, lng: null, barrio: null, luz: null, agua: null, nivel: null, operadora: null, desde: null, arbol: null, aLat: null, aLng: null };
@@ -1129,7 +1129,7 @@ function endPick() {
 map.on("move", updatePinTxt);
 $("#pinOk").addEventListener("click", () => {
   const c = pinLatLng();
-  if (c.lat < BBOX.s || c.lat > BBOX.n || c.lng < BBOX.w || c.lng > BBOX.e) { $("#pinTxt").textContent = "Ese punto está fuera de Gran Asunción. Mové el mapa."; return; }
+  if (c.lat < BBOX.s || c.lat > BBOX.n || c.lng < BBOX.w || c.lng > BBOX.e) { $("#pinTxt").textContent = "Ese punto está fuera de Colonia Independencia. Mové el mapa."; return; }
   const t = pickTarget; endPick(); t.done(c);
 });
 $("#pinCancel").addEventListener("click", endPick);
@@ -1281,7 +1281,7 @@ function textoMiReporte() {
   return [
     "📍 Mi reporte en mapaemergencia.org",
     "Código: " + miCodigo() + " · " + hh,
-    f ? nomB(f) : "Gran Asunción",
+    f ? nomB(f) : "Colonia Independencia",
     "Luz: " + (m.luz ? "tengo" : "no tengo") + " · Agua: " + (m.agua ? "tengo" : "no tengo") + " · Señal: " + ["sin señal", "va y viene", "buena"][L] + (m.operadora ? " (" + m.operadora + ")" : ""),
     ...(ARBOL_ON && m.arbol > 0 ? ["Árbol caído: " + ARB[m.arbol].toLowerCase()] : []),
     "Ubicación aproximada: https://maps.google.com/?q=" + m.lat + "," + m.lng,
@@ -1510,7 +1510,7 @@ function puntoPopup(p) {
   const st = pState(p), f = BY_ID[p.barrio_id];
   return `<div class="pp"><h3>${esc(p.nombre)}</h3>
     ${p.es_responsable ? '<div class="by">Publicado por el propio lugar</div>' : ""}
-    <div class="m">${f ? esc(nomB(f)) : "Gran Asunción"} · <span class="st ${st.k}">${esc(st.txt)}</span></div>
+    <div class="m">${f ? esc(nomB(f)) : "Colonia Independencia"} · <span class="st ${st.k}">${esc(st.txt)}</span></div>
     <div class="tchips">${(p.tipos || []).map((k) => `<span class="tchip">${ico(k, 13, "#1e3a8a")}${esc((TK[k] || TK.otro).t)}</span>`).join("")}</div>
     ${p.detalle ? `<div style="margin-top:4px">${esc(p.detalle)}</div>` : ""}
     <div class="acts">${contactLink(p.contacto)}
@@ -1619,7 +1619,7 @@ const PICK_PUNTO = { sheet: "#sheetPunto", done: (c) => { pt.lat = c.lat; pt.lng
 function paintPtLoc() {
   if (pt.lat == null) { $("#ptLocTxt").textContent = "Marcá dónde está el lugar"; $("#ptLoc").style.outline = "none"; return; }
   const f = barrioAt(pt.lat, pt.lng);
-  $("#ptLocTxt").innerHTML = (f ? "Barrio <b>" + esc(nomB(f)) + "</b>" : "Gran Asunción") + "<small>Ubicación marcada. Podés cambiarla.</small>";
+  $("#ptLocTxt").innerHTML = (f ? "Barrio <b>" + esc(nomB(f)) + "</b>" : "Colonia Independencia") + "<small>Ubicación marcada. Podés cambiarla.</small>";
   $("#ptLoc").style.outline = "2px solid " + COL.ok;
 }
 $("#openAddPunto").addEventListener("click", () => {
@@ -1861,12 +1861,13 @@ async function load() {
   }
 }
 // límites de las ciudades (línea marcada) y su nombre con el mapa alejado
-// fuera del Gran Asunción el mapa se oscurece: un polígono del tamaño del mundo con las ciudades como huecos
-if (window.CIUDADES) {
+// fuera del Colonia Independencia el mapa se oscurece: un polígono del tamaño del mundo con las ciudades como huecos
+if (FEATS.length) {
   map.createPane("mascara"); map.getPane("mascara").style.zIndex = 350; map.getPane("mascara").style.pointerEvents = "none";
   const mundo = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
-  const huecos = window.CIUDADES.features.map((f) => f.geometry.coordinates[0].map(([x, y]) => [y, x]));
-  L.polygon([mundo, ...huecos], { pane: "mascara", stroke: false, fillColor: "#0b1016", fillOpacity: 0.25, interactive: false }).addTo(map);
+  const huecos = [];
+  for (const f of FEATS) for (const p of f._polys) huecos.push(p[0].map(([x, y]) => [y, x]));
+  L.polygon([mundo, ...huecos], { pane: "mascara", stroke: false, fillColor: "#0b1016", fillOpacity: 0.35, interactive: false }).addTo(map);
 }
 map.on("moveend", () => {
   if (arbOn && (zoomArb !== map.getZoom() || !limiteArb.contains(map.getBounds()))) renderArboles();
@@ -1880,9 +1881,9 @@ const ciudLabels = L.layerGroup((window.CIUDADES ? window.CIUDADES.features : []
 const conNombre = new Set();
 function etiquetas() {
   const z = map.getZoom();
-  if (z < 14) { if (!map.hasLayer(ciudLabels)) ciudLabels.addTo(map); }
+  if (z < 12) { if (!map.hasLayer(ciudLabels)) ciudLabels.addTo(map); }
   else if (map.hasLayer(ciudLabels)) ciudLabels.remove();
-  if (z < 14) { conNombre.forEach((l) => l.unbindTooltip()); conNombre.clear(); return; }
+  if (z < 12) { conNombre.forEach((l) => l.unbindTooltip()); conNombre.clear(); return; }
   const vb = map.getBounds().pad(0.2);
   layer.eachLayer((l) => {
     const ver = vb.intersects(l.getBounds());

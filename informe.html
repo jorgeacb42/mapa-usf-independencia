@@ -6,10 +6,10 @@
 <meta name="format-detection" content="telephone=no, address=no, email=no">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14181d">
-<title>Informe en vivo · Mapa de emergencia Gran Asunción</title>
-<meta name="description" content="Cifras en vivo del mapa ciudadano de emergencia del Gran Asunción: luz, agua, señal, árboles caídos y uso del sitio, con su evolución.">
-<meta property="og:title" content="Informe en vivo · Mapa de emergencia Asunción">
-<meta property="og:description" content="Luz, agua, señal y árboles caídos según los vecinos. Se actualiza solo.">
+<title>Informe en vivo · Mapa de emergencia Colonia Independencia</title>
+<meta name="description" content="Cifras en vivo del mapa ciudadano de emergencia de Colonia Independencia: luz, agua, señal, árboles caídos, rutas en mal estado y puentes caidos; uso del sitio, con su evolución.">
+<meta property="og:title" content="Informe en vivo · Mapa de emergencia Colonia Independencia">
+<meta property="og:description" content="Luz, agua, señal, árboles caídos, rutas en mal estado y puentes caidos según los vecinos. Se actualiza solo.">
 <meta property="og:image" content="https://mapaemergencia.org/og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -71,7 +71,7 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
 </head>
 <body>
 <header>
-  <h1>Informe en vivo · Gran Asunción</h1>
+  <h1>Informe en vivo · Colonia Independencia</h1>
   <p>Iniciativa ciudadana · <a href="./">Ver el mapa</a></p>
 </header>
 <main>
@@ -103,7 +103,7 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // "2026-12-11T16:00" (hora de Paraguay) → partes
   const hp = (h) => { const m = /(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(h || ""); return m ? { d: m[3] + "/" + m[2], h: +m[4], mi: m[5], k: m[0] } : null; };
-  const NOMBRE = {}; try { for (const f of window.BARRIOS.features) NOMBRE[f.properties.id] = f.properties.nombre + (f.properties.ciudad && f.properties.ciudad !== "Asunción" ? " · " + f.properties.ciudad : ""); } catch (e) {}
+  const NOMBRE = {}; try { for (const f of window.BARRIOS.features) NOMBRE[f.properties.id] = f.properties.nombre + (f.properties.ciudad && f.properties.ciudad !== "Colonia Independencia" ? " · " + f.properties.ciudad : ""); } catch (e) {}
   let abierto = null; // ranking desplegado
   function ranking(D, k) {
     if (k === "arb") {
@@ -171,7 +171,7 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
   function render(D) {
     const A = D.arboles || {}, U = D.uso || {};
     const sinLuz = D.luz == null ? null : 100 - D.luz;
-    const urg = (A.n3 || 0) + (A.n4 || 0);
+    const urg = (A.n3 || 0) + (A.n4 || 0) + (A.n5 || 0) + (A.n6 || 0);
     const CONF = A.confirmados != null;   // parche 9: árboles confirmados por 2 o más vecinos
     const arbTop = CONF ? A.confirmados : A.vigentes;
     let h = "";
@@ -261,7 +261,7 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
       h += `<p class="sub" style="margin-top:12px">${A.conf_niv ? "Puntos confirmados según su nivel más urgente:" : `Reportes vigentes sin depurar: ${nf(A.vigentes)}, en ${nf(A.cuadras)} zonas de ~100 m. Pueden incluir el mismo árbol reportado por varios vecinos o árboles ya levantados. Por nivel de urgencia:`}</p>`;
     } else h += `<h2>Árboles caídos</h2><p class="sub">${nf(A.vigentes)} reportes sin levantar en ${nf(A.cuadras)} zonas de ~100 m · <b style="color:var(--bad)">${nf(urg)} urgentes</b> (sobre cables o cortan el paso)</p>`;
     const NV = (CONF && A.conf_niv) ? A.conf_niv : A;   // con el parche 10, las barras suman los confirmados
-    const niveles = [["Sobre cables", NV.n4, true], ["Corta todo el paso", NV.n3, true], ["Ocupa un carril", NV.n2, false], ["En la vereda", NV.n1, false]];
+    const niveles = [["Caída de puente", NV.n6, true], ["Ruta en mal estado", NV.n5, true], ["Sobre cables", NV.n4, true], ["Corta todo el paso", NV.n3, true], ["Ocupa un carril", NV.n2, false], ["En la vereda", NV.n1, false]];
     const mx = Math.max(1, ...niveles.map((x) => x[1] || 0));
     h += `<div class="tap" data-rk="arb" role="button" tabindex="0" aria-expanded="${abierto === "arb"}">`;
     for (const [t, v, u] of niveles) h += `<div class="hb"><span>${t}</span><div class="bar"><i class="${u ? "u" : ""}" style="width:${((v || 0) / mx) * 78}%"></i><b>${nf(v)}</b></div></div>`;
@@ -325,7 +325,7 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
   $("#share").addEventListener("click", async () => {
     const url = location.href.split("#")[0];
     const D = last || {}, A = D.arboles || {};
-    const t = `Informe en vivo del mapa de emergencia del Gran Asunción: ${nf(D.vecinos)} vecinos reportaron${D.luz != null ? `, ${pf(100 - D.luz, 0)} sigue sin luz` : ""}${A.vigentes != null ? ` y hay ${nf(A.vigentes)} árboles caídos` : ""}.`;
+    const t = `Informe en vivo de mapa de emergencia de Colonia Independencia: ${nf(D.vecinos)} vecinos reportaron${D.luz != null ? `, ${pf(100 - D.luz, 0)} sigue sin luz` : ""}${A.vigentes != null ? ` y hay ${nf(A.vigentes)} árboles caídos` : ""}.`;
     if (navigator.share) { try { await navigator.share({ title: document.title, text: t, url }); } catch (e) {} }
     else location.href = "https://wa.me/?text=" + encodeURIComponent(t + " " + url);
   });
@@ -350,7 +350,7 @@ footer{font-size:12.5px;color:var(--mut);text-align:center;padding:10px 14px 24p
       us.push({ h, p: Math.round(base * 2.2) });
     }
     return { vecinos: 12566, reportes: 15025, actualizaron: 1627, pico_hora: { h: serie[10].h, n: 5214 }, activos24: 4352, ventana_h: 12, stats: { recup: { perdieron: 29015, actualizaron: 8334, recuperaron: 2234 } }, luz: 28.1, agua: 75.5, senal: 58.9, luz_volvio: 84, recortes: 75,
-      arboles: { reportados: 1096, levantados: 5, vigentes: 1090, cuadras: 985, n1: 396, n2: 145, n3: 163, n4: 386, fotos: 22 }, serie,
+      arboles: { reportados: 1096, levantados: 5, vigentes: 1090, cuadras: 985, n1: 396, n2: 145, n3: 163, n4: 386, n5: 42, n6: 8, fotos: 22 }, serie,
       uso: { desde: serie[0].h, personas: 18450, nuevas: 9100, volvieron: 7300, otro_dia: 2100, visitas: 41200, reportaron: 9800, ahora: 640, p24: 15200, pico: { n: 2140, t: serie[10].h.slice(0, 13) + ":40" }, serie: us },
       barrios: ids.slice(0, 40).map((id, i) => ({ id, n: 3 + (i * 7) % 60, l: 40 + (i * 13) % 60, a: (i * 11) % 50, s: (i * 17) % 70 })),
       barrios_arb: ids.slice(10, 40).map((id, i) => ({ id, v: 5 + (i * 7) % 40, u: (i * 5) % 20 })),

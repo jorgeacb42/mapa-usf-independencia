@@ -6,20 +6,20 @@
 <meta name="format-detection" content="telephone=no, address=no, email=no">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14181d">
-<title>Mapa de emergencia · Gran Asunción</title>
-<meta name="description" content="Mapa colaborativo en tiempo real: reportá si tenés luz, agua y señal en tu barrio de Asunción y alrededores. Iniciativa ciudadana con datos abiertos.">
+<title>Mapa de emergencia · Colonia Independencia</title>
+<meta name="description" content="Mapa colaborativo en tiempo real: reportá si tenés luz, agua y señal en tu barrio de Colonia Independencia y alrededores. Iniciativa ciudadana con datos abiertos.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mapa de emergencia">
 <meta property="og:url" content="https://mapaemergencia.org/">
-<meta property="og:title" content="Mapa de emergencia · Gran Asunción">
+<meta property="og:title" content="Mapa de emergencia · Colonia Independencia">
 <meta property="og:description" content="Reportá en 30 segundos si tenés luz, agua y señal en tu barrio. Mirá qué barrios están peor y dónde hay internet, carga y agua.">
 <meta property="og:image" content="https://mapaemergencia.org/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Mapa de los barrios de Asunción pintados como un semáforo">
+<meta property="og:image:alt" content="Mapa de Colonia Independencia pintados como un semáforo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mapaemergencia.org/og.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
@@ -78,7 +78,7 @@ button{cursor:pointer}
 #ops{display:none;overflow-x:auto;scrollbar-width:none}#ops.show{display:flex}#ops::-webkit-scrollbar{display:none}
 </style>
 <header class="top" id="top">
-  <div class="tl"><h1>Mapa de emergencia <span class="city">· Gran Asunción</span></h1>
+  <div class="tl"><h1>Mapa de emergencia <span class="city">· Colonia Independencia</span></h1>
   <div class="live"><span class="dot" id="liveDot"></span><span id="liveTxt">Cargando…</span></div></div>
   <div class="clock" id="clock" hidden><b id="clockH"></b><span>de corte</span></div>
   <button class="info" id="openInfo" aria-label="Info útil y teléfonos"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10v6M11 6.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Info</span></button>
@@ -142,7 +142,7 @@ button{cursor:pointer}
 .pp td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .pp .note{margin-top:8px;font-size:12.5px;color:#333;background:#f3f4f6;border-radius:6px;padding:6px 8px}
 </style>
-<div id="map" role="application" aria-label="Mapa de barrios del Gran Asunción"></div>
+<div id="map" role="application" aria-label="Mapa de Compañias de Colonia Independencia"></div>
 <div class="legend" id="legend"></div>
 <svg class="pin" id="pin" width="38" height="50" viewBox="0 0 38 50" aria-hidden="true"><path d="M19 49C19 49 3 29 3 18a16 16 0 0 1 32 0c0 11-16 31-16 31z" fill="#2563eb" stroke="#fff" stroke-width="3"/><circle cx="19" cy="18" r="6" fill="#fff"/></svg>
 <div class="pinbar" id="pinbar">
@@ -259,7 +259,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
     <div class="q"><span>¿Tenés agua?</span><div class="yn" data-q="agua"><button data-v="1" aria-pressed="false">Sí, tengo</button><button data-v="0" aria-pressed="false">No tengo</button></div></div>
     <div class="q"><span>¿Cómo está tu señal de celular?</span><div class="yn y3" data-q="nivel"><button data-v="2" aria-pressed="false">Buena</button><button data-v="1" aria-pressed="false">Va y viene</button><button data-v="0" aria-pressed="false">Sin señal</button></div>
       <div style="font-size:14px;color:var(--mut);margin:10px 0 0">Tu operadora:</div><div class="opsel" id="opsel" role="group" aria-label="Operadora" style="margin-top:6px"></div></div>
-    <div class="q" id="qArbol"><span>¿Hay un árbol caído en tu cuadra?</span><div class="yn arb5" data-q="arbol"><button data-v="0" aria-pressed="false" class="neu full">No hay</button><button data-v="1" aria-pressed="false" class="neu">En la vereda<small>no corta el paso</small></button><button data-v="2" aria-pressed="false" class="neu">Ocupa un carril</button><button data-v="3" aria-pressed="false" class="neu">Corta todo el paso</button><button data-v="4" aria-pressed="false" class="neu">Sobre cables</button></div>
+   <div class="q" id="qArbol"><span>¿Hay árbol caído, ruta en mal estado o puente caído?</span><div class="yn arb5" data-q="arbol"><button data-v="0" aria-pressed="false" class="neu full">No hay</button><button data-v="1" aria-pressed="false" class="neu">En la vereda<small>no corta el paso</small></button><button data-v="2" aria-pressed="false" class="neu">Ocupa un carril</button><button data-v="3" aria-pressed="false" class="neu">Corta todo el paso</button><button data-v="4" aria-pressed="false" class="neu">Sobre cables</button><button data-v="5" aria-pressed="false" class="neu">Ruta en mal estado</button><button data-v="6" aria-pressed="false" class="neu">Caída de puente</button></div>
       <div id="arbUbic" hidden><div class="dl2" style="margin-top:12px">¿Dónde está el árbol?</div><div class="opsel ub2"><button type="button" data-u="mia" aria-pressed="true">En mi cuadra</button><button type="button" data-u="otro" aria-pressed="false">En otro lugar</button></div><small class="fotoh" id="arbUbicTxt">Se ubica en tu cuadra.</small></div>
       <div id="fotoBox" hidden><label class="btn ghost fotob"><input type="file" id="fotoIn" accept="image/*" hidden><span id="fotoLbl">Agregar foto del árbol (opcional)</span></label>
         <div id="fotoPrev" hidden><img id="fotoImg" alt="Vista previa de la foto"><button type="button" class="lk" id="fotoDel">Quitar foto</button></div>
