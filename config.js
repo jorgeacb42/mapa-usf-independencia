@@ -3,7 +3,6 @@
 // ============================================================
 
 window.CONFIG = {
-  // Vacíos = MODO PRUEBA (guarda solo en tu navegador).
   // Cuando creemos tu proyecto en Supabase, pegamos acá tu URL y tu anon key.
   SUPABASE_URL: "https://bvupnjrvgkwbdskibpax.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_KHqLe9DtKKze8SHR39VlTA_gp1PTFYs",
