@@ -8,7 +8,7 @@ window.CONFIG = {
   SUPABASE_ANON_KEY: "sb_publishable_KHqLe9DtKKze8SHR39VlTA_gp1PTFYs",
 
   // Aviso manual arriba del mapa (dejá "" para ocultarlo)
-  AVISO: "Mapa territorial y comunitario · Colonia Independencia (Modo Prueba)",
+  AVISO: "Mapa territorial y comunitario · Colonia Independencia",
 
   // Modo liviano (ideal para conexiones rurales con poca señal)
   TIEMPO_REAL: false,
